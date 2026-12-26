@@ -22,6 +22,7 @@ type Options = { method?: string; body?: unknown; headers?: Record<string, strin
 /** For endpoints that work without a session (sign-in). */
 export async function publicApi<T>(path: string, { method = "GET", body, headers: extra }: Options = {}): Promise<T> {
   const forwardedFor = (await headers()).get("x-forwarded-for");
+  const started = Date.now();
   const response = await fetch(`${GATEWAY}/api/v1${path}`, {
     method,
     cache: "no-store",
@@ -32,7 +33,11 @@ export async function publicApi<T>(path: string, { method = "GET", body, headers
       ...extra,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch((error) => {
+    logCall(method, path, started, 0, null);
+    throw error;
   });
+  logCall(method, path, started, response.status, response.headers.get("x-correlation-id"));
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     throw new ApiError(
@@ -45,6 +50,23 @@ export async function publicApi<T>(path: string, { method = "GET", body, headers
     );
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** Same format as the backend services. Never add bodies, query strings or tokens. */
+function logCall(method: string, path: string, started: number, status: number, correlationId: string | null) {
+  const api = `${method} /api/v1${path.split("?")[0]}`;
+  const durationMs = Date.now() - started;
+  const level = status === 0 || status >= 500 ? "ERROR" : status >= 400 ? "WARN" : "INFO";
+  const result = status === 0 ? "no answer" : status;
+  console.log(
+    JSON.stringify({
+      "@timestamp": new Date().toISOString(),
+      log: { level, logger: "api.out" },
+      service: { name: "web" },
+      message: `calling api-gateway ${api} -> ${result} in ${durationMs} ms`,
+      ...{ target: "api-gateway", api, status, durationMs, correlationId },
+    }),
+  );
 }
 
 /** Calls the gateway as the signed-in customer. */
