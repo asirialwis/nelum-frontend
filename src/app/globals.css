@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Lotus on water: cool paper, ink-blue text, one lotus-pink accent used only for things you can act on. */
+@theme {
+  --color-paper: #f2f5f7;
+  --color-card: #ffffff;
+  --color-ink: #17233b;
+  --color-muted: #56627a;
+  --color-line: #d9e0e7;
+  --color-lotus: #a3195b;
+  --color-lotus-dark: #7f1045;
+  --color-lotus-tint: #fbeaf2;
+  --color-leaf: #17694a;
+  --color-leaf-tint: #e4f3ec;
+  --color-alert: #a12b16;
+  --color-alert-tint: #fdece8;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lotus);
+  outline-offset: 2px;
+}
