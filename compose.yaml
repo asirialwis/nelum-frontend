@@ -5,7 +5,7 @@ name: nelum-frontend
 services:
   web:
     build: .
-    restart: unless-stopped
+    restart: on-failure
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
